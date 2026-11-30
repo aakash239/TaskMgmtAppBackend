@@ -222,8 +222,5 @@ public class TaskRepository(AppDbContext context) : ITaskRepository
         return true;
     }
 
-    public Task<TaskDto?> GetByIdAsync(int taskId, int projectId, int userId, CancellationToken cancellationToken = default)
-    {
-        throw new NotImplementedException();
-    }
+   
 }
