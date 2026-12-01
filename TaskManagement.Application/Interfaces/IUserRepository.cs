@@ -8,4 +8,6 @@ public interface IUserRepository
 
     // Inserts a user and returns the saved user 
     Task<CreatedUserDto> CreateAsync(UserInsertDto user, CancellationToken cancellationToken = default);
+
+    Task<ProjectMemberUserDto?> GetByNormalizedEmailForProjectAsync(string normalizedEmail,CancellationToken cancellationToken = default);
 }
