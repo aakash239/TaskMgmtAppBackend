@@ -84,6 +84,7 @@ private readonly AppDbContext _context = context;
             ProjectId = project.ProjectId,
             Name = project.Name,
             Description = project.Description,
+            TemplateId = project.TemplateId,
             Status = project.Status,
             DueDate = project.DueDate,
             CreatedAt = project.CreatedAt,
@@ -159,7 +160,7 @@ private readonly AppDbContext _context = context;
         // Verify that the template exists and belongs to the user.
         var templateExists = await _context.KanbanTemplates.AnyAsync(t => t.TemplateId == templateId && t.UserId == userId, cancellationToken);
         
-        if(templateExists)
+        if(!templateExists)
             throw new NotFoundException("Template not found");
 
         // If assigned already then no db update needed
