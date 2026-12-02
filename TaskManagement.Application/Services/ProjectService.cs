@@ -6,11 +6,14 @@ using TaskManagement.Core.Exceptions;
 namespace TaskManagement.Application.Services;
 
 // All project business rules live here
-public class ProjectService(IProjectRepository projectRepository, ICurrentUserService currentUser) : IProjectService
+public class ProjectService(IProjectRepository projectRepository, ICurrentUserService currentUser, 
+    IUserRepository userRepository, IProjectMemberRepository projectMemberRepository) : IProjectService
 {
     private readonly IProjectRepository _projectRepository = projectRepository; // data access abstraction
     private readonly ICurrentUserService _currentUser = currentUser; // who is calling
-
+    
+    private readonly IUserRepository _userRepository = userRepository;
+    private readonly IProjectMemberRepository _projectMemberRepository = projectMemberRepository;
     public Task<List<ProjectDto>> GetMyProjectsAsync(CancellationToken cancellationToken = default) =>
     _projectRepository.GetMyProjectsAsync(_currentUser.UserId, cancellationToken);
 
@@ -89,5 +92,28 @@ public class ProjectService(IProjectRepository projectRepository, ICurrentUserSe
         await RequireAdminAsync(projectId, includeDeleted: false, cancellationToken);
         await _projectRepository.UpdateTemplateAsync(projectId, request.TemplateId, _currentUser.UserId, cancellationToken);
         return await GetByIdAsync(projectId, cancellationToken);
+    }
+
+    public async Task AddMemberAsync(int projectId, AddProjectMemberRequestDto request, CancellationToken cancellationToken = default)
+    {
+       await RequireAdminAsync( projectId, includeDeleted: false, cancellationToken);
+
+       var normalizedEmail = request.Email.Trim().ToUpperInvariant();
+
+       var targetUser = await _userRepository.GetByNormalizedEmailForProjectAsync(normalizedEmail,cancellationToken);
+       if (targetUser is null)
+       {
+         throw new NotFoundException("User not found.");
+       }
+       if (!targetUser.IsActive)
+       {
+         throw new ForbiddenException("This user account is inactive.");
+       }
+       var alreadyMember = await _projectMemberRepository.IsMemberAsync( projectId, targetUser.UserId, cancellationToken);
+       if (alreadyMember)
+       {
+         throw new ConflictException("User is already a member of this project.");
+       }
+       await _projectMemberRepository.AddMemberAsync( projectId, targetUser.UserId, ProjectRole.Member,cancellationToken);
     }
 }
