@@ -16,6 +16,7 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
                             .Where(b => b.UserId == userId)
                             .Select(b => new BoardDto(
                                 b.BoardId,
+                                b.ProjectId,
                                 b.TemplateId,
                                 b.Name,
                                 b.Description,
@@ -38,6 +39,7 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
                             .Where(b => b.UserId == userId && b.BoardId == boardId)
                             .Select(b => new BoardDto(
                                 b.BoardId,
+                                b.ProjectId,
                                 b.TemplateId,
                                 b.Name,
                                 b.Description,
@@ -68,6 +70,7 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
             .Where(b => b.ProjectId == projectId && b.UserId == userId && !b.IsDeleted)
             .Select(b => new BoardDto(
                 b.BoardId,
+                b.ProjectId,
                 b.TemplateId,
                 b.Name,
                 b.Description,
@@ -139,6 +142,7 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
         // 6. Return the newly created board.
         return new BoardDto(
             board.BoardId,
+            board.ProjectId,
             board.TemplateId,
             board.Name,
             board.Description,
