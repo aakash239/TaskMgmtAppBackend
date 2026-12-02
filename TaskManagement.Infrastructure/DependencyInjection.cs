@@ -37,10 +37,6 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
-
-        services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IPasswordService, PasswordService>();
-        services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
         services.AddScoped<IKanbanTemplateRepositiory, KanbanTemplateRepository>();
