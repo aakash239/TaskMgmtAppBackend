@@ -124,6 +124,33 @@ public class TaskService(
         }
     }
 
+    public async Task<TaskDto> RestoreAsync(
+    int projectId,
+    int taskId,
+    CancellationToken cancellationToken = default)
+    {
+        await RequireProjectMemberAsync(
+        projectId,
+        cancellationToken);
+
+         var restored = await _taskRepository.RestoreAsync(
+         taskId,
+         projectId,
+         _currentUser.UserId,
+         cancellationToken);
+
+        if (!restored)
+        {
+        throw new NotFoundException(
+            "Deleted task not found or you do not own this task.");
+        }
+
+        return await GetByIdAsync(
+        projectId,
+        taskId,
+        cancellationToken);
+}
+
     private async Task<ProjectRole> RequireProjectMemberAsync(
         int projectId,
         CancellationToken cancellationToken)

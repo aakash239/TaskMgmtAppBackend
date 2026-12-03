@@ -221,6 +221,35 @@ public class TaskRepository(AppDbContext context) : ITaskRepository
 
         return true;
     }
+    
+    public async Task<bool> RestoreAsync(
+    int taskId,
+    int projectId,
+    int userId,
+    CancellationToken cancellationToken = default)
+    {
+         var task = await _context.Tasks
+        .IgnoreQueryFilters()
+        .FirstOrDefaultAsync(
+            t => t.TaskId == taskId &&
+                 t.Board.ProjectId == projectId &&
+                 t.Board.UserId == userId &&
+                 !t.Board.IsDeleted &&
+                 t.IsDeleted,
+            cancellationToken);
 
+        if (task == null)
+        {
+            return false;
+        }
+
+        task.IsDeleted = false;
+        task.DeletedAt = null;
+        task.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
+}
    
 }
