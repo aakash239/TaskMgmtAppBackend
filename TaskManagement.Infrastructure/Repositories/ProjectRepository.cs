@@ -126,15 +126,15 @@ private readonly AppDbContext _context = context;
             .IgnoreQueryFilters() //  trashed projects wanted here
             .AsNoTracking()
             .Where(m => m.UserId == userId
-                    && m.Role == ProjectRole.Admin 
-                    && m.Project.IsDeleted) 
+                  && m.Project.IsDeleted) 
             .OrderByDescending(m => m.Project.DeletedAt) 
             .Select(m => new TrashedProjectDto
             {
                 ProjectId = m.Project.ProjectId,
                 Name = m.Project.Name,
                 Status = m.Project.Status,
-                DeletedAt = m.Project.DeletedAt!.Value // always set when IsDeleted = 1
+                DeletedAt = m.Project.DeletedAt!.Value, // always set when IsDeleted = 1
+                MyRole = m.Role
             })
             .ToListAsync(cancellationToken);
     }

@@ -9,7 +9,8 @@ public partial class ProjectsController
  
  
  
- // GET /api/projects/trash : trashed projects I administer, with days remaining
+ // GET /api/projects/trash : deleted projects
+// the current user belongs to, with their project role
 
     [HttpGet("trash")]
     public async Task<ActionResult<List<TrashedProjectDto>>> GetTrash(CancellationToken cancellationToken)

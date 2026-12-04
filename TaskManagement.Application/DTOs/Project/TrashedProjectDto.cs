@@ -11,4 +11,6 @@ public record TrashedProjectDto
      public ProjectStatus Status { get; set; }
 
      public DateTime DeletedAt { get; set; }
+
+     public ProjectRole MyRole { get; set; }
 }
