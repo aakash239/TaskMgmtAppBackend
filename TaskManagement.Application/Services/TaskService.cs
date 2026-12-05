@@ -201,4 +201,16 @@ public class TaskService(
                 ? null
                 : request.Description.Trim();
     }
+
+    public async Task<List<TrashedTaskDto>> GetMyTrashAsync(
+    int projectId,
+    CancellationToken cancellationToken = default)
+    {
+    await RequireProjectMemberAsync(projectId, cancellationToken);
+
+    return await _taskRepository.GetMyTrashAsync(
+        projectId,
+        _currentUser.UserId,
+        cancellationToken);
+    }
 }

@@ -43,4 +43,9 @@ public interface ITaskRepository
          int projectId,
          int userId,
          CancellationToken cancellationToken = default);
+
+    Task<List<TrashedTaskDto>> GetMyTrashAsync(
+    int projectId,
+    int userId,
+    CancellationToken cancellationToken = default);
 }

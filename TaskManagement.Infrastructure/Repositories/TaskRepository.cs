@@ -251,5 +251,29 @@ public class TaskRepository(AppDbContext context) : ITaskRepository
 
         return true;
 }
-   
+public async Task<List<TrashedTaskDto>> GetMyTrashAsync(
+    int projectId,
+    int userId,
+    CancellationToken cancellationToken = default)
+{
+    return await _context.Tasks
+        .IgnoreQueryFilters()
+        .AsNoTracking()
+        .Where(t => t.Board.ProjectId == projectId
+                 && t.Board.UserId == userId
+                 && !t.Board.IsDeleted
+                 && t.IsDeleted)
+        .OrderByDescending(t => t.DeletedAt)
+        .Select(t => new TrashedTaskDto
+        {
+            TaskId = t.TaskId,
+            Title = t.Title,
+            Description = t.Description,
+            Priority = t.Priority,
+            ColumnName = t.BoardColumn.Name,
+            DueDate = t.DueDate,
+            DeletedAt = t.DeletedAt!.Value
+        })
+        .ToListAsync(cancellationToken);
+}
 }
