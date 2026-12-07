@@ -25,7 +25,8 @@ public class TaskRepository(AppDbContext context) : ITaskRepository
             DueDate = t.DueDate,
             CreatedAt = t.CreatedAt,
             UpdatedAt = t.UpdatedAt,
-            OwnerUserId = t.Board.UserId
+            OwnerUserId = t.Board.UserId,
+            OwnerName = t.Board.User.Name
         });
     }
 
