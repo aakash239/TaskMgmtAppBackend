@@ -32,4 +32,13 @@ public interface ITaskService
         int projectId,
         int taskId,
         CancellationToken cancellationToken = default);
+
+    Task<TaskDto> RestoreAsync(
+    int projectId,
+    int taskId,
+    CancellationToken cancellationToken = default);
+
+    Task<List<TrashedTaskDto>> GetMyTrashAsync(
+    int projectId,
+    CancellationToken cancellationToken = default);
 }

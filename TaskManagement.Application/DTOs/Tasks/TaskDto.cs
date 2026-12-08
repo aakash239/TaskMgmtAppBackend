@@ -16,4 +16,5 @@ public record TaskDto
 
     // Populated when the admin fetches all project tasks.
     public int? OwnerUserId { get; set; }
+    public string? OwnerName { get; set; }
 }

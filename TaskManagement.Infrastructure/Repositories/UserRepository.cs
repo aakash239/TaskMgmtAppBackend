@@ -84,4 +84,20 @@ public class UserRepository(AppDbContext context) : IUserRepository
 
         return false;
     }
+
+public async Task<ProjectMemberUserDto?> GetByNormalizedEmailForProjectAsync(string normalizedEmail, CancellationToken cancellationToken = default)
+{
+    return await _context.Users
+        .AsNoTracking()
+        .Where(u => u.NormalizedEmail == normalizedEmail)
+        .Select(u => new ProjectMemberUserDto(
+            u.UserId,
+            u.Name,
+            u.Email,
+            u.IsActive
+        ))
+        .FirstOrDefaultAsync(cancellationToken);
+}
+
+
 }

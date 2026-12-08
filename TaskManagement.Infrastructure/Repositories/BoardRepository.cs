@@ -17,6 +17,10 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
                             .Select(b => new BoardDto(
                                 b.BoardId,
                                 b.ProjectId,
+<<<<<<< HEAD
+=======
+                                b.Project.Name,
+>>>>>>> origin/Amrita
                                 b.TemplateId,
                                 b.Name,
                                 b.Description,
@@ -40,6 +44,7 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
                             .Select(b => new BoardDto(
                                 b.BoardId,
                                 b.ProjectId,
+                                b.Project.Name,
                                 b.TemplateId,
                                 b.Name,
                                 b.Description,
@@ -70,7 +75,12 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
             .Where(b => b.ProjectId == projectId && b.UserId == userId && !b.IsDeleted)
             .Select(b => new BoardDto(
                 b.BoardId,
+<<<<<<< HEAD
                 b.ProjectId,
+=======
+                 b.ProjectId,
+                 b.Project.Name,
+>>>>>>> origin/Amrita
                 b.TemplateId,
                 b.Name,
                 b.Description,
@@ -94,7 +104,7 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
         var project = await _context.Projects
             .AsNoTracking()
             .Where(p => p.ProjectId == projectId)
-            .Select(p => new { p.TemplateId })
+            .Select(p => new { p.TemplateId, p.Name })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (project == null)
@@ -143,6 +153,10 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
         return new BoardDto(
             board.BoardId,
             board.ProjectId,
+<<<<<<< HEAD
+=======
+            project.Name,
+>>>>>>> origin/Amrita
             board.TemplateId,
             board.Name,
             board.Description,
