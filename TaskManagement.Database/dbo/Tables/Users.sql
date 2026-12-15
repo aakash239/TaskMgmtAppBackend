@@ -3,7 +3,11 @@ CREATE TABLE [dbo].[Users](
     [UserId] INT IDENTITY(1,1) NOT NULL,
     [Email] NVARCHAR(256) NOT NULL,
     [NormalizedEmail] NVARCHAR(256) NOT NULL,
-    [PasswordHash] NVARCHAR(512) NOT NULL,
+    [PasswordHash] NVARCHAR(512) NULL,
+    
+    [IsEmailVerified] BIT NOT NULL
+        CONSTRAINT [DF_Users_IsEmailVerified]
+        DEFAULT(1),
     
     [IsActive] BIT NOT NULL
         CONSTRAINT [DF_Users_IsActive]

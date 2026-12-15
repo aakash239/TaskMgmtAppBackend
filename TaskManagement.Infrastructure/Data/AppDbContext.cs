@@ -12,6 +12,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
 
     // User
     public DbSet<User> Users => Set<User>(); 
+    public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
 
     //RefreshTokens and Sessions
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -32,6 +33,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     {
         base.OnModelCreating(modelBuilder);
         
+        
         modelBuilder.Entity<User> (entity =>
         {
             entity.ToTable("Users", "dbo");
@@ -42,12 +44,14 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.Property(u => u.Email).HasMaxLength(256).IsRequired();
             entity.Property(u => u.NormalizedEmail).HasMaxLength(256).IsRequired();
             entity.HasAlternateKey(u => u.NormalizedEmail).HasName("UniqueNormalizedEmail");
-            entity.Property(u => u.PasswordHash).HasMaxLength(512).IsRequired();
+            entity.Property(u => u.PasswordHash).HasMaxLength(512).IsRequired(false);
             entity.Property(u => u.IsActive).HasDefaultValue(true, "DF_Users_IsActive");
             entity.Property(u => u.CreatedAt).HasPrecision(7)
                 .HasDefaultValueSql("SYSUTCDATETIME()", "DF_Users_CreatedAt");
+            entity.Property(u => u.IsEmailVerified)
+                .HasDefaultValue(true, "DF_Users_IsEmailVerified");
         });  
-
+        
         modelBuilder.Entity<Project>(entity =>
        {
            entity.ToTable("Projects", "dbo"); 
@@ -67,7 +71,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
         
           entity.HasQueryFilter(p => !p.IsDeleted);
      });
-    
+        
         modelBuilder.Entity<ProjectMember>(entity =>
     {
        entity.ToTable("ProjectMembers", "dbo");
@@ -84,7 +88,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
       
        entity.HasQueryFilter(m => !m.Project.IsDeleted);
       });
-
+        
         modelBuilder.Entity<UserSession>(entity =>
         {
             // Table mapping
@@ -118,7 +122,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.HasIndex(s => s.UserId)
                 .HasDatabaseName("IX_UserSessions_UserId");
         });
-
+        
         modelBuilder.Entity<RefreshToken>(entity =>
         {
             // Table mapping
@@ -167,7 +171,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.HasIndex(r => r.ReplacedByTokenId)
                 .HasDatabaseName("IX_RefreshTokens_ReplacedByTokenId");
         });
-    
+        
         modelBuilder.Entity<KanbanTemplate>(entity =>
         {
             entity.ToTable("KanbanTemplates", "dbo");
@@ -202,7 +206,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
 
             entity.Property(t => t.DeletedAt);
         });
-    
+        
         modelBuilder.Entity<KanbanTemplateColumn> (entity =>
         {
            entity.ToTable("KanbanTemplateColumns", "dbo", 
@@ -233,7 +237,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.HasAlternateKey(c => new {c.TemplateId, c.Position})
                     .HasName("UQ_KanbanTemplateColumns_Position");
         });
-
+        
         modelBuilder.Entity<Board>(entity =>
         {
             entity.ToTable("Boards", "dbo");
@@ -297,7 +301,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.HasIndex(b => b.TemplateId)
                 .HasDatabaseName("IX_Boards_TemplateId");
         });
-    
+        
         modelBuilder.Entity<BoardColumn>(entity =>
         {
             entity.ToTable("BoardColumns", "dbo",
@@ -339,8 +343,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.HasAlternateKey(c => new { c.BoardId, c.Position })
                 .HasName("UQ_BoardColumns_Position");
         });
-
-
+        
         modelBuilder.Entity<ProjectTask>(entity =>
         {
            // Primary key
@@ -411,6 +414,32 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
        entity.HasQueryFilter(t => !t.IsDeleted);
 });
 
+        modelBuilder.Entity<EmailVerificationToken>(entity =>
+        {
+           entity.ToTable("EmailVerificationtokens", "dbo");
+           entity.HasKey(t => t.TokenId)
+                    .HasName("PK_EmailVerificationTokens");
+
+            entity.Property(t => t.TokenHash)
+                    .HasColumnType("varchar(64)")
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+            entity.Property(t => t.CreatedAt)
+                    .HasDefaultValueSql("SYSUTCDATETIME()", "DF_EmailVerificationTokens_CreatedAt");
+
+            entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(t => t.UserId)
+                    .HasConstraintName("FK_EmailVerificationTokens_Users")
+                    .OnDelete(DeleteBehavior.NoAction);
+            entity.HasAlternateKey(t => t.TokenHash)
+                    .HasName("UQ_EmailVerificationTokens_TokenHash");
+
+            entity.HasIndex(t => t.UserId)
+                    .HasDatabaseName("IX_EmailVerificationTokens_UserId");
+        });
     
         // Global Query Filters
         // Whenever EF Core queries this entities it automatically applies (Where IsDeleted = 0) to the query

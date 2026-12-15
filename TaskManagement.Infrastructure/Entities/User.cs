@@ -6,9 +6,10 @@ public class User
     public int UserId {get; set;}
     public string Email {get; set;} = string.Empty;
     public string NormalizedEmail {get; set;} = string.Empty;
-    public string PasswordHash {get; set;} = string.Empty;
+    public string? PasswordHash {get; set;}
     public bool IsActive {get; set;} = true;
     public DateTime CreatedAt{get; set;} = DateTime.UtcNow;
+    public bool IsEmailVerified {get; set;} = true;
 
     // navigation properties
     public ICollection<UserSession> Sessions {get; set;} = []; // List of current user sessions

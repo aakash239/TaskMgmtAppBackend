@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IKanbanTemplateRepositiory, KanbanTemplateRepository>();
         services.AddScoped<IBoardRepository, BoardRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<IEmailVerificationRepository, EmailVerificationRepository>();
 
 
         var connectionString = configuration.GetConnectionString("defaultConnection");
