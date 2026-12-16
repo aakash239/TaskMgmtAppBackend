@@ -33,7 +33,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
             Name = dto.Name,
             Email = dto.Email,
             NormalizedEmail = dto.NormalizedEmail,
-            PasswordHash = dto.PasswordHash,
+            PasswordHash = dto.PasswordHash, // update this to handle null values as login flow was changed.
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
