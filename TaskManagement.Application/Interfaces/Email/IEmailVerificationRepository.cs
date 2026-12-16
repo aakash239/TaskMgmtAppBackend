@@ -8,4 +8,7 @@ public interface IEmailVerificationRepository
     Task<EmailVerificationTokenDto?> GetValidTokenByHashAsync(string tokenHash, DateTime currentTime, CancellationToken cancellationToken = default);
     Task RevokeActiveTokensAsync(int userId, DateTime usedAt, CancellationToken cancellationToken = default);
     Task<bool> MarkAsUsedAsync(int tokenId, DateTime usedAt, CancellationToken cancellationToken = default);
+
+    // Atomic completion of User verification from email link token using transactions
+    Task<bool> CompleteSignupAsync(int tokenId, int userId, string passwordHash, DateTime currentTime, CancellationToken cancellationToken = default);
 }

@@ -9,4 +9,5 @@ public class EmailSettings
     public string AppPassword {get; set;} = string.Empty;
     public string FromEmail {get; set;} = string.Empty;
     public string FromName {get; set;} = "Task Management";
+    public string FrontendBaseUrl {get; set;} = string.Empty;
 }

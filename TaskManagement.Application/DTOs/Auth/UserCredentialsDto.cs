@@ -4,6 +4,7 @@ public record UserCredentialsDto(
     int UserId,
     string Name,
     string Email,
-    string PasswordHash,
-    bool IsActive
+    string? PasswordHash,
+    bool IsActive,
+    bool IsEmailVerified
 );

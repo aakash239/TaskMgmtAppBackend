@@ -10,4 +10,10 @@ public interface IUserRepository
     Task<CreatedUserDto> CreateAsync(UserInsertDto user, CancellationToken cancellationToken = default);
 
     Task<ProjectMemberUserDto?> GetByNormalizedEmailForProjectAsync(string normalizedEmail,CancellationToken cancellationToken = default);
+
+    // Creates an unverified user without a password
+    Task<CreatedUserDto> CreatePendingAsync(PendingUserInsertDto dto, CancellationToken cancellationToken = default);
+    
+    // Gets the user from the DB for Email verification using Normailzed Email 
+    Task<EmailVerificationUserDto?> GetByEmailForVerificationAsync(string normalizedEmail, CancellationToken cancellationToken = default);
 }

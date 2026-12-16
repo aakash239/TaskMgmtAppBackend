@@ -23,7 +23,6 @@ public class EmailVerificationRepository(AppDbContext context): IEmailVerificati
         _context.EmailVerificationTokens.Add(token);
         await _context.SaveChangesAsync(cancellationToken);
     }
-
     public async Task<EmailVerificationTokenDto?> GetValidTokenByHashAsync(string TokenHash, DateTime currentTime, CancellationToken cancellationToken = default)
     {
         return await _context.EmailVerificationTokens
@@ -43,7 +42,6 @@ public class EmailVerificationRepository(AppDbContext context): IEmailVerificati
                                 ))
                                 .SingleOrDefaultAsync(cancellationToken);
     }
-
     public async Task RevokeActiveTokensAsync(int userId, DateTime revokedAt, CancellationToken cancellationToken = default)
     {
         await _context.EmailVerificationTokens
@@ -67,4 +65,33 @@ public class EmailVerificationRepository(AppDbContext context): IEmailVerificati
         return affectedRows == 1;
     }
 
+    public async Task<bool> CompleteSignupAsync(int tokenId, int userId, string passwordHash, DateTime currentTime, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        var tokenUpdated = await _context.EmailVerificationTokens
+                                            .Where(t => t.TokenId == tokenId &&
+                                                        t.UserId == userId &&
+                                                        t.ExpiresAt > currentTime &&
+                                                        t.UsedAt == null &&
+                                                        t.RevokedAt == null)
+                                            .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.UsedAt, currentTime), cancellationToken);
+        if(tokenUpdated != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        var userUpdated = await _context.Users.Where(u => u.UserId == userId &&
+                                                            u.IsActive &&
+                                                            !u.IsEmailVerified)
+                                                .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.PasswordHash, passwordHash)
+                                                                                      .SetProperty(u => u.IsEmailVerified, true),cancellationToken);
+        if(userUpdated != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return true;                       
+    }
 }

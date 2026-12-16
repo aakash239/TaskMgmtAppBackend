@@ -22,7 +22,8 @@ public class UserRepository(AppDbContext context) : IUserRepository
                                 u.Name,
                                 u.Email,
                                 u.PasswordHash,
-                                u.IsActive
+                                u.IsActive,
+                                u.IsEmailVerified
                             )).FirstOrDefaultAsync(cancellationToken);
     }
     public async Task<CreatedUserDto> CreateAsync(UserInsertDto dto, CancellationToken cancellationToken = default)
@@ -33,7 +34,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
             Name = dto.Name,
             Email = dto.Email,
             NormalizedEmail = dto.NormalizedEmail,
-            PasswordHash = dto.PasswordHash, // update this to handle null values as login flow was changed.
+            PasswordHash = dto.PasswordHash!, // update this to handle null values as login flow was changed.
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
@@ -85,19 +86,65 @@ public class UserRepository(AppDbContext context) : IUserRepository
         return false;
     }
 
-public async Task<ProjectMemberUserDto?> GetByNormalizedEmailForProjectAsync(string normalizedEmail, CancellationToken cancellationToken = default)
-{
-    return await _context.Users
-        .AsNoTracking()
-        .Where(u => u.NormalizedEmail == normalizedEmail)
-        .Select(u => new ProjectMemberUserDto(
-            u.UserId,
-            u.Name,
-            u.Email,
-            u.IsActive
-        ))
-        .FirstOrDefaultAsync(cancellationToken);
-}
+    public async Task<ProjectMemberUserDto?> GetByNormalizedEmailForProjectAsync(string normalizedEmail, CancellationToken cancellationToken = default)
+    {
+        return await _context.Users
+            .AsNoTracking()
+            .Where(u => u.NormalizedEmail == normalizedEmail)
+            .Select(u => new ProjectMemberUserDto(
+                u.UserId,
+                u.Name,
+                u.Email,
+                u.IsActive
+            ))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 
+    public async Task<CreatedUserDto> CreatePendingAsync(PendingUserInsertDto dto, CancellationToken cancellationToken = default)
+    {
+        var unverifiedUser = new User
+        {
+            Name = dto.Name,
+            Email = dto.Email,
+            NormalizedEmail = dto.NormalizedEmail,
+            PasswordHash = null,
+            IsActive = true,
+            IsEmailVerified = false,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.Add(unverifiedUser);
 
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch(DbUpdateException ex) when (IsDuplicateEmail(ex))
+        {
+            _context.Entry(unverifiedUser).State = EntityState.Detached;
+            throw new ConflictException("An account with this E-mail already exists.");
+        }
+
+        return new CreatedUserDto
+        {
+            UserId = unverifiedUser.UserId,
+            Name = unverifiedUser.Name,
+            Email = unverifiedUser.Email,
+            IsActive = unverifiedUser.IsActive,
+            CreatedAt = unverifiedUser.CreatedAt
+        };
+    }
+
+    public async Task<EmailVerificationUserDto?> GetByEmailForVerificationAsync(string normalizedEmail, CancellationToken cancellationToken = default)
+    {
+        return await _context.Users
+                                .AsNoTracking()
+                                .Where(u => u.NormalizedEmail == normalizedEmail)
+                                .Select(u => new EmailVerificationUserDto(
+                                    u.UserId,
+                                    u.Name,
+                                    u.Email,
+                                    u.IsActive,
+                                    u.IsEmailVerified
+                                )).FirstOrDefaultAsync(cancellationToken);
+    }
 }

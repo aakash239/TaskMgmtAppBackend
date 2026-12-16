@@ -1,7 +1,7 @@
 namespace TaskManagement.Application.DTOs;
 
 // A safe representation of a user that is returned by the repository.
-// PasswordHash.Deliberately Excluded.
+// PasswordHash is Deliberately Excluded.
 public record CreatedUserDto
 {
     public int UserId { get; set; }
