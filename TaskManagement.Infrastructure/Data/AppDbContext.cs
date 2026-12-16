@@ -13,6 +13,9 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     // User
     public DbSet<User> Users => Set<User>(); 
 
+    // External authentication
+    public DbSet<UserExternalLogin> UserExternalLogins => Set<UserExternalLogin>();
+
     //RefreshTokens and Sessions
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
@@ -47,6 +50,60 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.Property(u => u.CreatedAt).HasPrecision(7)
                 .HasDefaultValueSql("SYSUTCDATETIME()", "DF_Users_CreatedAt");
         });  
+
+        modelBuilder.Entity<UserExternalLogin>(entity =>
+        {
+          // Table mapping
+          entity.ToTable("UserExternalLogins", "dbo");
+
+          // Primary key
+          entity.HasKey(e => e.ExternalLoginId)
+         .HasName("PK_UserExternalLogins");
+
+         entity.Property(e => e.ExternalLoginId)
+        .ValueGeneratedOnAdd();
+
+         // Authentication provider
+         entity.Property(e => e.Provider)
+        .HasMaxLength(50)
+        .IsRequired();
+
+         // Unique identifier provided by the external provider
+         entity.Property(e => e.ProviderUserId)
+        .HasMaxLength(255)
+        .UseCollation("Latin1_General_100_BIN2")
+        .IsRequired();
+
+          // Creation timestamp
+         entity.Property(e => e.CreatedAt)
+        .HasPrecision(7)
+        .HasDefaultValueSql(
+            "SYSUTCDATETIME()",
+            "DF_UserExternalLogins_CreatedAt");
+
+        // Relationship: User -> UserExternalLogins
+         entity.HasOne(e => e.User)
+        .WithMany(u => u.ExternalLogins)
+        .HasForeignKey(e => e.UserId)
+        .HasConstraintName("FK_UserExternalLogins_Users")
+        .OnDelete(DeleteBehavior.NoAction);
+
+        // One external identity cannot belong to multiple users
+       entity.HasAlternateKey(e => new
+      {
+        e.Provider,
+        e.ProviderUserId
+      })
+      .HasName("UQ_UserExternalLogins_Provider_ProviderUserId");
+
+      // One account per provider for each registered user
+    entity.HasAlternateKey(e => new
+    {
+        e.UserId,
+        e.Provider
+    })
+    .HasName("UQ_UserExternalLogins_UserId_Provider");
+});
 
         modelBuilder.Entity<Project>(entity =>
        {

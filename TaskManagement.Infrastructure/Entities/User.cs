@@ -15,6 +15,8 @@ public class User
     public ICollection<KanbanTemplate> KanbanTemplates {get; set;} = []; // list of Kanban Templates Created by the user
     public ICollection<Board> Boards {get; set;} = []; // List of Boards Created by the User
 
+    public ICollection<UserExternalLogin> ExternalLogins { get; set; } = []; // all external accounts linked to a registered user: one to many relationship
+
 }
 
 
