@@ -6,9 +6,6 @@ namespace TaskManagement.Api.Middleware;
 // Catches exceptions from anywhere below it and converts them to clean JSON responses.
 public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
 {
-
-
-   
     private readonly RequestDelegate _next = next;                       // the next step in the pipeline
     private readonly ILogger<ExceptionHandlingMiddleware> _logger = logger;
 

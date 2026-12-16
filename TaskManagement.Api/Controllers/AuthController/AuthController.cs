@@ -15,11 +15,13 @@ public partial class AuthController : ControllerBase, IActionFilter
     private readonly IAuthService _authService;
     private readonly IWebHostEnvironment _environment;
     private readonly string[] _allowedOrigins;
+    private readonly IEmailVerificationService _emailVerificationService;
 
-    public AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration)
+    public AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration, IEmailVerificationService emailVerificationService)
     {
         _authService = authService;
         _environment = environment;
+        _emailVerificationService = emailVerificationService;
         var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
         if (allowedOrigins == null)
         {

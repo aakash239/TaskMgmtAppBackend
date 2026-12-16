@@ -9,13 +9,15 @@ public partial class AuthController: ControllerBase
     // POST /api/auth/signup
     [HttpPost("signup")]
     [AllowAnonymous]                                            // no token needed to sign up
-    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> SignUp([FromBody] SignUpRequestDto request, CancellationToken cancellationToken)
     {
-        var result = await _authService.SignUpAsync(request, cancellationToken);
-        SetRefreshTokenCookie(result.RefreshToken, result.RefreshTokenExpiresAtUtc);
-        return StatusCode(StatusCodes.Status201Created, result.Response);
+        await _emailVerificationService.RegisterAsync(request, cancellationToken);
+        return Accepted(new
+        {
+            Message = "If registration was successful, a verification email has been successfully sent"
+        });
     }
 }

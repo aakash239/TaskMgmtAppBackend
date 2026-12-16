@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Options;
 using Taskmanagement.Application.Interfaces;
 using TaskManagement.Application.DTOs;
 using TaskManagement.Application.Interfaces;
@@ -8,26 +9,28 @@ using TaskManagement.Core.Configuration;
 
 namespace TaskManagement.Application.Services;
 
-public class EmailVerificationService(IUserRepository userRepository, IEmailVerificationRepository emailVerificationrepository, IEmailService emailService, IPasswordService passwordService, EmailSettings emailSettings) : IEmailVerificationService
+public class EmailVerificationService(IUserRepository userRepository, IEmailVerificationRepository emailVerificationrepository, IEmailService emailService, IPasswordService passwordService, IOptions<EmailSettings> emailSettings) : IEmailVerificationService
 {
 
     private readonly IUserRepository _userRepository = userRepository;
     private readonly IEmailVerificationRepository _emailVerificationrepository = emailVerificationrepository;
     private readonly IEmailService _emailService = emailService;
     private readonly IPasswordService _passwordService = passwordService;
-    private readonly EmailSettings _emailSettings = emailSettings;
+    private readonly EmailSettings _emailSettings = emailSettings.Value;
 
     public async Task CompleteSignupAsync(CompleteSignupRequestDto request, CancellationToken cancellationToken = default)
     {
         var tokenHash = HashToken(request.Token);
         var currentTime = DateTime.UtcNow;
-        var token = await _emailVerificationrepository.GetValidTokenByHashAsync(tokenHash, currentTime, cancellationToken) ?? throw new InvalidOperationException("The verification link is invalid or expired.");
+        
+        var token = await _emailVerificationrepository.GetValidTokenByHashAsync(tokenHash, currentTime, cancellationToken) ?? throw new ArgumentException("The verification link is invalid or expired.");
+        
         var passwordHash = _passwordService.HashPassword(request.Password);
         var completed = await _emailVerificationrepository.CompleteSignupAsync(token.TokenId, token.UserId, passwordHash, currentTime, cancellationToken);
 
         if (!completed)
         {
-            throw new InvalidOperationException("The verification link is Invalid, Expired or already has been used.");
+            throw new ArgumentException("The verification link is Invalid, Expired or already has been used.");
         }
     }
 

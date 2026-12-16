@@ -27,10 +27,9 @@ public class EmailService(IOptions<EmailSettings> emailOptions) : IEmailService
                             ));
         message.To.Add(MailboxAddress.Parse(recipient));
         message.Subject = subject;
-        message.Body = new BodyBuilder
-        {
-            HtmlBody = htmlBody
-        }.ToMessageBody();
+        message.Body = new BodyBuilder{
+                            HtmlBody = htmlBody
+                        }.ToMessageBody();
 
         //Using Smtp client to send emails
         using var smtpClient = new SmtpClient();
