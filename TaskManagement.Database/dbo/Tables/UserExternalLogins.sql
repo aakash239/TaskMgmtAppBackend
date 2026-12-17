@@ -13,7 +13,8 @@ CREATE TABLE [dbo].[UserExternalLogins](
 
     CONSTRAINT [FK_UserExternalLogins_Users]
         FOREIGN KEY ([UserId])
-        REFERENCES [dbo].[Users]([UserId]),
+        REFERENCES [dbo].[Users]([UserId])
+        ON DELETE CASCADE,
 
     CONSTRAINT [UQ_UserExternalLogins_Provider_ProviderUserId]
         UNIQUE ([Provider], [ProviderUserId]),

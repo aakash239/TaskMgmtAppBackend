@@ -86,7 +86,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
         .WithMany(u => u.ExternalLogins)
         .HasForeignKey(e => e.UserId)
         .HasConstraintName("FK_UserExternalLogins_Users")
-        .OnDelete(DeleteBehavior.NoAction);
+        .OnDelete(DeleteBehavior.Cascade);
 
         // One external identity cannot belong to multiple users
        entity.HasAlternateKey(e => new

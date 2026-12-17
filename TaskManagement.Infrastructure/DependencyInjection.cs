@@ -33,6 +33,7 @@ public static class DependencyInjection
        
 
         services.AddScoped<IUserRepository, UserRepository>();         // one per request (depends on the scoped DbContext)
+        services.AddScoped<IUserExternalLoginRepository, UserExternalLoginRepository>();
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
@@ -42,7 +43,7 @@ public static class DependencyInjection
         services.AddScoped<IKanbanTemplateRepositiory, KanbanTemplateRepository>();
         services.AddScoped<IBoardRepository, BoardRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
-
+       
 
         var connectionString = configuration.GetConnectionString("defaultConnection");
         if (connectionString == null)
