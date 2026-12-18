@@ -99,5 +99,20 @@ public async Task<ProjectMemberUserDto?> GetByNormalizedEmailForProjectAsync(str
         .FirstOrDefaultAsync(cancellationToken);
 }
 
+public async Task<UserIdentityDto?> GetByIdAsync(
+    int userId,
+    CancellationToken cancellationToken = default)
+{
+    return await _context.Users
+        .AsNoTracking()
+        .Where(u => u.UserId == userId)
+        .Select(u => new UserIdentityDto(
+            u.UserId,
+            u.Name,
+            u.Email,
+            u.IsActive
+        ))
+        .FirstOrDefaultAsync(cancellationToken);
+}
 
 }

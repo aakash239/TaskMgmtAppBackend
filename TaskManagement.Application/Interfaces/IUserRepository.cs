@@ -10,4 +10,6 @@ public interface IUserRepository
     Task<CreatedUserDto> CreateAsync(UserInsertDto user, CancellationToken cancellationToken = default);
 
     Task<ProjectMemberUserDto?> GetByNormalizedEmailForProjectAsync(string normalizedEmail,CancellationToken cancellationToken = default);
+
+    Task<UserIdentityDto?> GetByIdAsync(int userId, CancellationToken cancellationToken = default);
 }
