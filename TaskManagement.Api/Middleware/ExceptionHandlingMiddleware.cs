@@ -37,7 +37,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         }
         catch (KeyNotFoundException ex)
         {
-            await WriteProblem(context, StatusCodes.Status400BadRequest, "Not Found", ex.Message);
+            await WriteProblem(context, StatusCodes.Status404NotFound, "Not Found", ex.Message);
         }
 
 
