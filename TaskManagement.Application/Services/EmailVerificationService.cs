@@ -18,22 +18,6 @@ public class EmailVerificationService(IUserRepository userRepository, IEmailVeri
     private readonly IPasswordService _passwordService = passwordService;
     private readonly EmailSettings _emailSettings = emailSettings.Value;
 
-    public async Task CompleteSignupAsync(CompleteSignupRequestDto request, CancellationToken cancellationToken = default)
-    {
-        var tokenHash = HashToken(request.Token);
-        var currentTime = DateTime.UtcNow;
-        
-        var token = await _emailVerificationrepository.GetValidTokenByHashAsync(tokenHash, currentTime, cancellationToken) ?? throw new ArgumentException("The verification link is invalid or expired.");
-        
-        var passwordHash = _passwordService.HashPassword(request.Password);
-        var completed = await _emailVerificationrepository.CompleteSignupAsync(token.TokenId, token.UserId, passwordHash, currentTime, cancellationToken);
-
-        if (!completed)
-        {
-            throw new ArgumentException("The verification link is Invalid, Expired or already has been used.");
-        }
-    }
-
     public async Task RegisterAsync(SignUpRequestDto request, CancellationToken cancellationToken = default)
     {
         var email = request.Email.Trim();
@@ -99,6 +83,32 @@ public class EmailVerificationService(IUserRepository userRepository, IEmailVeri
         await _emailService.SendEmailAsync(email, "Verify your Task Management Account", htmlBody, cancellationToken);
     }
 
+    public async Task<string> VerifyEmailAsync(string token, CancellationToken cancellationToken = default)
+    {
+        var tokenHash = HashToken(token);
+        var currentTime = DateTime.UtcNow;
+        var verificationToken = await _emailVerificationrepository.GetValidTokenByHashAsync(tokenHash, currentTime, cancellationToken);
+
+        if(verificationToken is null)
+            throw new ArgumentException("The verification link is invalid or has expired");
+        
+        var rawSetupToken = GenerateToken();
+        var setupTokenHash = HashToken(rawSetupToken);
+        var setupTokenExpiry = currentTime.AddMinutes(15);
+
+        var completed = await _emailVerificationrepository.CompleteEmailVerificationAsync(
+                                                                verificationToken.TokenId,
+                                                                verificationToken.UserId,
+                                                                setupTokenHash,
+                                                                currentTime,
+                                                                setupTokenExpiry,
+                                                                cancellationToken);
+
+        if(!completed)
+            throw new ArgumentException("The verification link is invalid or has expired");
+        
+        return rawSetupToken;
+    }
     private static string HashToken(string rawToken)
     {
         var tokenBytes = Encoding.UTF8.GetBytes(rawToken);
@@ -111,5 +121,6 @@ public class EmailVerificationService(IUserRepository userRepository, IEmailVeri
         var tokenBytes = RandomNumberGenerator.GetBytes(32);
         return Convert.ToHexString(tokenBytes);
     }
+
 
 }

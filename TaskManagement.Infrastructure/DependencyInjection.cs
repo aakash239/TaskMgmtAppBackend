@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<IEmailVerificationRepository, EmailVerificationRepository>();
         services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IPasswordSetupRepository, PasswordSetupRepository>();
 
 
         var connectionString = configuration.GetConnectionString("defaultConnection");

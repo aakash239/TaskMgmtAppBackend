@@ -13,6 +13,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     // User
     public DbSet<User> Users => Set<User>(); 
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
+    public DbSet<PasswordSetupToken> PasswordSetupTokens => Set<PasswordSetupToken>();
 
     //RefreshTokens and Sessions
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -440,7 +441,35 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             entity.HasIndex(t => t.UserId)
                     .HasDatabaseName("IX_EmailVerificationTokens_UserId");
         });
-    
+
+        modelBuilder.Entity<PasswordSetupToken>(entity =>
+        {
+            entity.ToTable("PasswordSetupTokens", "dbo");
+            
+            entity.HasKey(t => t.TokenId)
+                    .HasName("PK_PasswordSetupTokens");
+            
+            entity.Property(t => t.TokenHash)
+                    .HasColumnType("Varchar(64)")
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+            entity.Property(t => t.CreatedAt)
+                    .HasDefaultValueSql("SYSUTCDATETIME()", "DF_PasswordSetupTokens_CreatedAt");
+
+            entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(t => t.UserId)
+                    .HasConstraintName("FK_PasswordSetupTokens_Users")
+                    .OnDelete(DeleteBehavior.NoAction);
+            
+            entity.HasAlternateKey(t => t.TokenHash)
+                    .HasName("UQ_PasswordSetupTokens_TokenHash");
+
+            entity.HasIndex(t => t.UserId)
+                    .HasDatabaseName("IX_PasswordSetuptokens_UserId");            
+        });
         // Global Query Filters
         // Whenever EF Core queries this entities it automatically applies (Where IsDeleted = 0) to the query
         modelBuilder.Entity<KanbanTemplate>().HasQueryFilter(t => !t.IsDeleted);

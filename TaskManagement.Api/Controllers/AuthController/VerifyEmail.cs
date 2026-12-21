@@ -11,12 +11,13 @@ public partial class AuthController: ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> VerifyEmail([FromBody] CompleteSignupRequestDto request, CancellationToken cancellationToken)
+    public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequestDto request, CancellationToken cancellationToken)
     {
-        await _emailVerificationService.CompleteSignupAsync(request, cancellationToken);
+        var setupToken = await _emailVerificationService.VerifyEmailAsync(request.Token, cancellationToken);
         return Ok(new
         {
-            Message = "Email Verified Successfuly. You can now log in."
+            Message = "Email Verified Successfuly.",
+            PasswordSetupToken = setupToken
         });
     }
 }

@@ -10,5 +10,5 @@ public interface IEmailVerificationRepository
     Task<bool> MarkAsUsedAsync(int tokenId, DateTime usedAt, CancellationToken cancellationToken = default);
 
     // Atomic completion of User verification from email link token using transactions
-    Task<bool> CompleteSignupAsync(int tokenId, int userId, string passwordHash, DateTime currentTime, CancellationToken cancellationToken = default);
+    Task<bool> CompleteEmailVerificationAsync(int tokenId, int userId, string passwordSetupTokenHash, DateTime currentTime, DateTime passwordSetupTokenExpiry, CancellationToken cancellationToken = default);
 }
