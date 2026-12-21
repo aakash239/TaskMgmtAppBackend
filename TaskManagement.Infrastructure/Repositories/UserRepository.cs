@@ -26,6 +26,13 @@ public class UserRepository(AppDbContext context) : IUserRepository
                                 u.IsEmailVerified
                             )).FirstOrDefaultAsync(cancellationToken);
     }
+
+    public async Task UpdatePasswordHashAsync(int userId, string currentHash, string upgradedHash, CancellationToken cancellationToken = default)
+    {
+        await _context.Users
+            .Where(u => u.UserId == userId && u.PasswordHash == currentHash)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.PasswordHash, upgradedHash), cancellationToken);
+    }
     public async Task<CreatedUserDto> CreateAsync(UserInsertDto dto, CancellationToken cancellationToken = default)
     {
         // DTO -> entity.

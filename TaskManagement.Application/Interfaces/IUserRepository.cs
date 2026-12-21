@@ -5,6 +5,7 @@ namespace TaskManagement.Application.Interfaces;
 public interface IUserRepository
 {
     Task<UserCredentialsDto?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default);
+    Task UpdatePasswordHashAsync(int userId, string currentHash, string upgradedHash, CancellationToken cancellationToken = default);
 
     // Inserts a user and returns the saved user 
     Task<CreatedUserDto> CreateAsync(UserInsertDto user, CancellationToken cancellationToken = default);

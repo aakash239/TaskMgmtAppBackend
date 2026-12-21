@@ -13,9 +13,12 @@ public class PasswordService : IPasswordService
         return _passwordHasher.HashPassword(UserContext, password);
     }
 
-    public bool VerifyPassword(string HashedPassword, string ProvidedPassword)
+    public bool VerifyPassword(string hashedPassword, string providedPassword, out string? upgradedHash)
     {
-        var result = _passwordHasher.VerifyHashedPassword(UserContext, HashedPassword, ProvidedPassword);
+        var result = _passwordHasher.VerifyHashedPassword(UserContext, hashedPassword, providedPassword);
+        upgradedHash = result == PasswordVerificationResult.SuccessRehashNeeded
+            ? _passwordHasher.HashPassword(UserContext, providedPassword)
+            : null;
         return result != PasswordVerificationResult.Failed;
     }
 }

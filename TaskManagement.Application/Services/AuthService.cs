@@ -31,10 +31,15 @@ public class AuthService(
             return null;
         }
 
-        var passwordMatches = _passwordService.VerifyPassword(user.PasswordHash, request.Password);
+        var passwordMatches = _passwordService.VerifyPassword(user.PasswordHash, request.Password, out var upgradedHash);
         if (!passwordMatches)
         {
             return null;
+        }
+
+        if (upgradedHash != null)
+        {
+            await _userRepository.UpdatePasswordHashAsync(user.UserId, user.PasswordHash, upgradedHash, cancellationToken);
         }
 
         var jwtUser = new JwtClaimsDto(user.UserId, user.Name, user.Email);
