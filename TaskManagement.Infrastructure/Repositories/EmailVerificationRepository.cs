@@ -82,6 +82,20 @@ public class EmailVerificationRepository(AppDbContext context): IEmailVerificati
             return false;
         }
 
+        // token updated so user now gets marked as his email is verified
+        var userUpdated = await _context.Users.Where(u => u.UserId == userId &&
+                                                          u.IsActive &&
+                                                          !u.IsEmailVerified &&
+                                                          u.PasswordHash == null)
+                                               .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.IsEmailVerified, true), cancellationToken);
+
+        if(userUpdated != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        // creating password setup tokens.
         var passwordSetupToken = new PasswordSetupToken
         {
             UserId = userId,
