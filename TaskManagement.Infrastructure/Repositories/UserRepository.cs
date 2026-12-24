@@ -151,7 +151,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
                                     u.Name,
                                     u.Email,
                                     u.IsActive,
-                                    u.IsEmailVerified
+                                    u.PasswordHash != null
                                 )).FirstOrDefaultAsync(cancellationToken);
     }
 }

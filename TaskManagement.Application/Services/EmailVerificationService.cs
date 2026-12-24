@@ -38,7 +38,7 @@ public class EmailVerificationService(IUserRepository userRepository, IEmailVeri
         var user = await _userRepository.GetByEmailForVerificationAsync(normalizedEmail, cancellationToken);
 
         // will not reveal if an email address has an account
-        if(user is null || !user.IsActive || user.IsEmailVerified)
+        if(user is null || !user.IsActive || user.HasPassword)
         {
             return;
         }

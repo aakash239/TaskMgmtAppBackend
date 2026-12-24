@@ -6,5 +6,5 @@ public record EmailVerificationUserDto
     string Name,
     string Email,
     bool IsActive,
-    bool IsEmailVerified
+    bool HasPassword
 );
