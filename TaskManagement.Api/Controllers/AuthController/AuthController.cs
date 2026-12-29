@@ -12,14 +12,18 @@ namespace TaskManagement.Api.Controllers.AuthController;
 public partial class AuthController : ControllerBase, IActionFilter
 {
     private const string RefreshCookieName = "refreshToken";
+    private const string ExternalNonceCookieName = "externalNonceBinding";
     private readonly IAuthService _authService;
+
+    private readonly IExternalNonceService _externalNonceService;
     private readonly IWebHostEnvironment _environment;
     private readonly string[] _allowedOrigins;
 
-    public AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration)
+    public AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration,  IExternalNonceService externalNonceService)
     {
         _authService = authService;
         _environment = environment;
+        _externalNonceService = externalNonceService;
         var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
         if (allowedOrigins == null)
         {
@@ -93,6 +97,51 @@ public partial class AuthController : ControllerBase, IActionFilter
 
         return options;
     }
+ private CookieOptions GetExternalNonceCookieOptions()
+{
+    var options = new CookieOptions
+    {
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.Strict,
+        Path = "/api/auth/google",
+        IsEssential = true
+    };
+
+    if (_environment.IsDevelopment()
+        && Request.Host.Host == "localhost"
+        && !Request.IsHttps)
+    {
+        options.Secure = false;
+    }
+
+    return options;
+}
+
+private void SetExternalNonceCookie(
+    string browserBinding,
+    DateTime expiresAt)
+{
+    var options = GetExternalNonceCookieOptions();
+
+    options.Expires = new DateTimeOffset(
+        DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc)
+    );
+
+    Response.Cookies.Append(
+        ExternalNonceCookieName,
+        browserBinding,
+        options
+    );
+}
+
+private void DeleteExternalNonceCookie()
+{
+    Response.Cookies.Delete(
+        ExternalNonceCookieName,
+        GetExternalNonceCookieOptions()
+    );
+}
 
     // GET /api/auth/me
     [HttpGet("me")]

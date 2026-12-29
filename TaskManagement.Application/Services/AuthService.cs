@@ -1,6 +1,8 @@
 using TaskManagement.Application.DTOs;
 using TaskManagement.Application.Interfaces;
 using TaskManagement.Core.Constants;
+using TaskManagement.Core.Enums;
+using TaskManagement.Core.Exceptions;
 
 namespace TaskManagement.Application.Services;
 
@@ -9,13 +11,21 @@ public class AuthService(
     IPasswordService passwordService,
     IJwtTokenService jwtTokenService,
     IRefreshTokenRepository refreshTokenRepository,
-    IRefreshTokenGenerator refreshTokenGenerator) : IAuthService
+    IRefreshTokenGenerator refreshTokenGenerator,
+    IUserExternalLoginRepository externalLoginRepository,
+    IEnumerable<IExternalIdentityVerifier> externalIdentityVerifiers,
+    IExternalNonceService externalNonceService) : IAuthService
 {
     private readonly IUserRepository _userRepository = userRepository;
     private readonly IPasswordService _passwordService = passwordService;
     private readonly IJwtTokenService _jwtTokenService = jwtTokenService;
     private readonly IRefreshTokenRepository _refreshTokenRepository = refreshTokenRepository;
     private readonly IRefreshTokenGenerator _refreshTokenGenerator = refreshTokenGenerator;
+    private readonly IUserExternalLoginRepository _externalLoginRepository = externalLoginRepository;
+
+    private readonly IEnumerable<IExternalIdentityVerifier> _externalIdentityVerifiers = externalIdentityVerifiers;
+
+    private readonly IExternalNonceService _externalNonceService = externalNonceService;
 
     public async Task<AuthSessionResultDto?> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
@@ -142,4 +152,147 @@ public class AuthService(
             user.UserId, user.Name, user.Email, accessToken.AccessToken, accessToken.ExpiresAtUtc);
         return new AuthSessionResultDto(response, token, expiresAt);
     }
+
+    public async Task<ExternalLoginResultDto> ExternalLoginAsync(
+    string provider,
+    ExternalLoginRequestDto request,
+    string browserBinding,
+    CancellationToken cancellationToken = default)
+   {
+     // 1. Find the appropriate external identity verifier.
+     var verifier = _externalIdentityVerifiers.FirstOrDefault(
+        v => string.Equals(
+            v.Provider,
+            provider,
+            StringComparison.Ordinal));
+
+    if (verifier == null)
+        return new(ExternalLoginStatus.InvalidCredential);
+
+    // 2. Retrieve the expected nonce from server-side storage.
+    var expectedNonce = _externalNonceService.GetExpectedNonce(
+        provider,
+        browserBinding);
+
+    if (expectedNonce == null)
+        return new(ExternalLoginStatus.InvalidNonce);
+
+    // 3. Verify the external credential.
+    var identity = await verifier.VerifyAsync(
+        request.Credential,
+        expectedNonce,
+        cancellationToken);
+
+    if (identity == null)
+        return new(ExternalLoginStatus.InvalidCredential);
+
+    // 4. Atomically consume the nonce.
+    var consumed = _externalNonceService.TryConsume(
+        provider,
+        browserBinding,
+        expectedNonce);
+
+    if (!consumed)
+        return new(ExternalLoginStatus.InvalidNonce);
+
+    // 5. Check whether this external account is already linked.
+    var linkedUserId =
+        await _externalLoginRepository.GetUserIdByExternalLoginAsync(
+            identity.Provider,
+            identity.ProviderUserId,
+            cancellationToken);
+
+    if (linkedUserId.HasValue)
+    {
+        var linkedUser = await _userRepository.GetByIdAsync(
+            linkedUserId.Value,
+            cancellationToken);
+
+        if (linkedUser == null)
+            return new(ExternalLoginStatus.AccountNotFound);
+
+        if (!linkedUser.IsActive)
+            return new(ExternalLoginStatus.AccountInactive);
+
+        var jwtUser = new JwtClaimsDto(
+            linkedUser.UserId,
+            linkedUser.Name,
+            linkedUser.Email);
+
+        var session = await CreateSessionAsync(
+            jwtUser,
+            cancellationToken);
+
+        return new(ExternalLoginStatus.Success, session);
+    }
+
+    // 6. First-time linking requires a verified email.
+    if (!identity.IsEmailVerified ||
+        string.IsNullOrWhiteSpace(identity.Email))
+    {
+        return new(ExternalLoginStatus.EmailNotVerified);
+    }
+
+    // 7. Find the existing local account.
+    var normalizedEmail = identity.Email
+        .Trim()
+        .ToUpperInvariant();
+
+    var user = await _userRepository.GetByNormalizedEmailAsync(
+        normalizedEmail,
+        cancellationToken);
+
+    if (user == null)
+        return new(ExternalLoginStatus.AccountNotFound);
+
+    if (!user.IsActive)
+        return new(ExternalLoginStatus.AccountInactive);
+
+    // 8. Check whether another account from this provider
+    // is already linked to the local user.
+    var alreadyLinked = await _externalLoginRepository.ExistsAsync(
+        user.UserId,
+        identity.Provider,
+        cancellationToken);
+
+    if (alreadyLinked)
+        return new(ExternalLoginStatus.AccountLinkConflict);
+
+    // 9. Require local password verification for first-time linking.
+    if (string.IsNullOrWhiteSpace(request.Password))
+        return new(ExternalLoginStatus.PasswordRequired);
+
+    var passwordMatches = _passwordService.VerifyPassword(
+        user.PasswordHash,
+        request.Password);
+
+    if (!passwordMatches)
+        return new(ExternalLoginStatus.InvalidPassword);
+
+    // 10. Persist the external account link.
+    try
+    {
+        await _externalLoginRepository.AddAsync(
+            user.UserId,
+            identity.Provider,
+            identity.ProviderUserId,
+            cancellationToken);
+    }
+    catch (ConflictException)
+    {
+        return new(ExternalLoginStatus.AccountLinkConflict);
+    }
+
+    // 11. Create our application's authentication session.
+    var newJwtUser = new JwtClaimsDto(
+        user.UserId,
+        user.Name,
+        user.Email);
+
+    var newSession = await CreateSessionAsync(
+        newJwtUser,
+        cancellationToken);
+
+    return new(ExternalLoginStatus.Success, newSession);
+}
 }

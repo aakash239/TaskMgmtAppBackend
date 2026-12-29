@@ -9,4 +9,5 @@ public interface IAuthService
     Task<AuthSessionResultDto?> RefreshTokenAsync(string? refreshToken, CancellationToken cancellationToken = default);
     Task LogoutAsync(string? refreshToken, CancellationToken cancellationToken = default);
     Task LogoutAllAsync(int userId, CancellationToken cancellationToken = default);
+    Task<ExternalLoginResultDto> ExternalLoginAsync( string provider,  ExternalLoginRequestDto request,string browserBinding, CancellationToken cancellationToken = default);
 }

@@ -29,6 +29,17 @@ public static class DependencyInjection
                 "JWT issuer, audience, signing key, and 15-minute expiry must be configured.")
             .ValidateOnStart();
 
+       services.AddOptions<GoogleSettings>()
+      .Bind(configuration.GetSection(GoogleSettings.SectionName))
+     .Validate( settings =>
+        !string.IsNullOrWhiteSpace(settings.ClientId),
+        "Google Client ID must be configured.")
+     .Validate(
+        settings => settings.ClientId.EndsWith(
+            ".apps.googleusercontent.com",
+            StringComparison.Ordinal),
+        "Google Client ID must be a valid Google OAuth Client ID.")
+    .ValidateOnStart();
 
        
 
@@ -43,7 +54,8 @@ public static class DependencyInjection
         services.AddScoped<IKanbanTemplateRepositiory, KanbanTemplateRepository>();
         services.AddScoped<IBoardRepository, BoardRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
-       
+        services.AddSingleton<IExternalIdentityVerifier, GoogleIdentityVerifier>();
+        services.AddSingleton<IExternalNonceService, ExternalNonceService>();
 
         var connectionString = configuration.GetConnectionString("defaultConnection");
         if (connectionString == null)
