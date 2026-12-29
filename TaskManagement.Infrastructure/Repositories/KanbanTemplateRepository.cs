@@ -58,15 +58,15 @@ public class KanbanTemplateRepository(AppDbContext context) : IKanbanTemplateRep
             UserId = userId,
             Name = dto.Name,
             Description = dto.Description,
-            CreatedAt = DateTime.Now,
-            UpdatedAt = DateTime.Now,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
             Columns = [.. dto.Columns.Select(c => new KanbanTemplateColumn
                         {
                             Name = c.Name,
                             Description = c.Description,
                             Position = c.Position,
-                            CreatedAt = DateTime.Now,
-                            UpdatedAt = DateTime.Now
+                            CreatedAt = DateTime.UtcNow,
+                            UpdatedAt = DateTime.UtcNow
                         })]
         };
 
