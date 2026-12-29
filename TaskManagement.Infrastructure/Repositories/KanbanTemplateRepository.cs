@@ -77,17 +77,25 @@ public class KanbanTemplateRepository(AppDbContext context) : IKanbanTemplateRep
     public async Task<bool> DeleteKanbanTemplateByIdAsync(int templateId, int userId, CancellationToken cancellationToken = default)
     {
         var template = await _context.KanbanTemplates.FirstOrDefaultAsync(
-            t => t.TemplateId == templateId && t.UserId == userId && !t.Projects.Any(), cancellationToken
+            t => t.TemplateId == templateId && t.UserId == userId, cancellationToken
         );
 
         if (template == null)
             return false;
-        
+
+        // Include trashed projects, because they can still be restored.
+        var isInUse = await _context.Projects
+            .IgnoreQueryFilters()
+            .AnyAsync(p => p.TemplateId == templateId, cancellationToken);
+
+        if (isInUse)
+            return false;
+
         template.IsDeleted = true;
         template.DeletedAt = DateTime.UtcNow;
         template.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync(cancellationToken);
         return true;
-    } 
+    }
 }
