@@ -6,6 +6,7 @@ using Taskmanagement.Application.Interfaces;
 using TaskManagement.Application.DTOs;
 using TaskManagement.Application.Interfaces;
 using TaskManagement.Core.Configuration;
+using TaskManagement.Core.Exceptions;
 
 namespace TaskManagement.Application.Services;
 
@@ -20,16 +21,40 @@ public class EmailVerificationService(IUserRepository userRepository, IEmailVeri
 
     public async Task RegisterAsync(SignUpRequestDto request, CancellationToken cancellationToken = default)
     {
+        var name = request.Name.Trim();
         var email = request.Email.Trim();
         var normalizedEmail = email.ToUpperInvariant();
 
-        var user = await _userRepository.CreatePendingAsync(new PendingUserInsertDto(
-            request.Name.Trim(),
-            email,
-            normalizedEmail
-        ), cancellationToken);
+        CreatedUserDto user;
+        try
+        {
+            user = await _userRepository.CreatePendingAsync(
+                new PendingUserInsertDto(name, email, normalizedEmail), cancellationToken);
+        }
+        catch (ConflictException)
+        {
+            await NotifyExistingAccountAsync(normalizedEmail, cancellationToken);
+            return;
+        }
 
-        await SendVerificationEmailAsync(user.UserId, request.Name.Trim(), email, cancellationToken);
+        await SendVerificationEmailAsync(user.UserId, name, email, cancellationToken);
+    }
+
+    private async Task NotifyExistingAccountAsync(string normalizedEmail, CancellationToken cancellationToken)
+    {
+        var user = await _userRepository.GetByEmailForVerificationAsync(normalizedEmail, cancellationToken);
+        if (user is null || !user.IsActive) return;
+
+        if (!user.HasPassword)
+        {
+            await SendVerificationEmailAsync(user.UserId, user.Name, user.Email, cancellationToken);
+            return;
+        }
+
+        var loginUrl = WebUtility.HtmlEncode($"{_emailSettings.FrontendBaseUrl.TrimEnd('/')}/login");
+        await _emailService.SendEmailAsync(user.Email, "You already have an account",
+            $"<p>Someone tried to sign up with this email. You can <a href=\"{loginUrl}\">log in</a>. If it wasn't you, ignore this message.</p>",
+            cancellationToken);
     }
 
     public async Task ResendVerificationAsync(string email, CancellationToken cancellationToken = default)

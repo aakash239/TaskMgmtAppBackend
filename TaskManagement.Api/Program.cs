@@ -7,6 +7,7 @@ using TaskManagement.Application;
 using TaskManagement.Application.Interfaces;
 using TaskManagement.Infrastructure;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -90,6 +91,20 @@ builder.Services.AddCors(options =>
         }
     });
 });
+
+// added rate limiter here
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    void AddIpLimit(string name, int permits, TimeSpan window) =>
+        options.AddPolicy(name, context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window }));
+
+    AddIpLimit("login", 10, TimeSpan.FromMinutes(1));
+    AddIpLimit("email", 5, TimeSpan.FromMinutes(15));
+});
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -103,6 +118,7 @@ else
     app.UseHttpsRedirection();
 }
 app.UseCors(AngularCorsPolicy);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
