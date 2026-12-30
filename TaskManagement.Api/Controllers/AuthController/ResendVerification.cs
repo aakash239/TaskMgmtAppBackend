@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Taskmanagement.Application.DTOs;
 
 namespace TaskManagement.Api.Controllers.AuthController;
@@ -11,6 +12,7 @@ public partial class AuthController: ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EnableRateLimiting("email")]
     public async Task<IActionResult> ResendVerification([FromBody] ResendEmailVerificationRequestDto request, CancellationToken cancellationToken = default)
     {
         await _emailVerificationService.ResendVerificationAsync(request.Email, cancellationToken);
