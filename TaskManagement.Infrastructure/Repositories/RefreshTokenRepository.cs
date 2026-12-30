@@ -83,52 +83,56 @@ public class RefreshTokenRepository(AppDbContext context) : IRefreshTokenReposit
     public async Task<bool> RotateTokenAsync(long refreshTokenId, string newTokenHash, DateTime expiresAt, CancellationToken cancellationToken = default)
     {
         var now = DateTime.UtcNow;
-
-        var oldToken = await _context.RefreshTokens.Include(rt => rt.Session).ThenInclude(s => s.User)
-                                    .FirstOrDefaultAsync(rt => rt.RefreshTokenId == refreshTokenId, cancellationToken);
-
-        if (oldToken == null)
+        if (expiresAt <= now)
         {
             return false;
         }
 
-        if (oldToken.RevokedAt != null || oldToken.ReplacedByTokenId != null || oldToken.ExpiresAt <= now)
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+        // Claim the old token with one conditional SQL update. Concurrent refreshes
+        // serialize here; only the request that changes one row can continue.
+        var claimed = await _context.RefreshTokens
+            .Where(rt => rt.RefreshTokenId == refreshTokenId &&
+                         rt.RevokedAt == null &&
+                         rt.ReplacedByTokenId == null &&
+                         rt.ExpiresAt > now &&
+                         rt.Session.RevokedAt == null &&
+                         rt.Session.ExpiresAt > now &&
+                         rt.Session.User.IsActive)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(rt => rt.RevokedAt, now), cancellationToken);
+
+        if (claimed != 1)
         {
+            await transaction.RollbackAsync(cancellationToken);
             return false;
         }
 
-        if (oldToken.Session.RevokedAt != null || oldToken.Session.ExpiresAt <= now)
-        {
-            return false;
-        }
-
-        if (!oldToken.Session.User.IsActive || expiresAt <= now)
-        {
-            return false;
-        }
-
-        var newExpiresAt = expiresAt;
-        if (newExpiresAt > oldToken.Session.ExpiresAt)
-        {
-            newExpiresAt = oldToken.Session.ExpiresAt;
-        }
+        var oldToken = await _context.RefreshTokens
+            .AsNoTracking()
+            .Where(rt => rt.RefreshTokenId == refreshTokenId)
+            .Select(rt => new { rt.SessionId, rt.Session.ExpiresAt })
+            .SingleAsync(cancellationToken);
 
         var newToken = new RefreshToken
         {
             SessionId = oldToken.SessionId,
             TokenHash = newTokenHash,
             CreatedAt = now,
-            ExpiresAt = newExpiresAt
+            ExpiresAt = expiresAt > oldToken.ExpiresAt ? oldToken.ExpiresAt : expiresAt
         };
 
-        oldToken.RevokedAt = now;
-        oldToken.ReplacedByToken = newToken;
-        oldToken.Session.LastActivityAt = now;
-
         _context.RefreshTokens.Add(newToken);
-
         await _context.SaveChangesAsync(cancellationToken);
 
+        await _context.RefreshTokens
+            .Where(rt => rt.RefreshTokenId == refreshTokenId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(rt => rt.ReplacedByTokenId, newToken.RefreshTokenId), cancellationToken);
+        await _context.UserSessions
+            .Where(s => s.SessionId == oldToken.SessionId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(s => s.LastActivityAt, now), cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 

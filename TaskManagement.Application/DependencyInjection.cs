@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<IKanbanTemplateService, KanbanTemplateService>();
         services.AddScoped<IBoardService, BoardService>();
         services.AddScoped<ITaskService, TaskService>();
+        services.AddScoped<IEmailVerificationService, EmailVerificationService>();
+        services.AddScoped<IPasswordSetupService, PasswordSetupService>();
 
         return services;
     }

@@ -2,7 +2,9 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taskmanagement.Application.Interfaces;
 using TaskManagement.Application.Interfaces;
+using TaskManagement.Application.Services;
 using TaskManagement.Core.Configuration;
 using TaskManagement.Infrastructure.Authentication;
 using TaskManagement.Infrastructure.Data;
@@ -41,6 +43,9 @@ public static class DependencyInjection
         "Google Client ID must be a valid Google OAuth Client ID.")
     .ValidateOnStart();
 
+        //Email configuration
+        services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
+
        
 
         services.AddScoped<IUserRepository, UserRepository>();         // one per request (depends on the scoped DbContext)
@@ -56,6 +61,10 @@ public static class DependencyInjection
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddSingleton<IExternalIdentityVerifier, GoogleIdentityVerifier>();
         services.AddSingleton<IExternalNonceService, ExternalNonceService>();
+        services.AddScoped<IEmailVerificationRepository, EmailVerificationRepository>();
+        services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IPasswordSetupRepository, PasswordSetupRepository>();
+
 
         var connectionString = configuration.GetConnectionString("defaultConnection");
         if (connectionString == null)

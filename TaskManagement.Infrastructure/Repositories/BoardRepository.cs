@@ -40,8 +40,8 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
                             .Where(b => b.UserId == userId && b.BoardId == boardId)
                             .Select(b => new BoardDto(
                                 b.BoardId,
-                                 b.ProjectId,
-                                 b.Project.Name,
+                                b.ProjectId,
+                                b.Project.Name,
                                 b.TemplateId,
                                 b.Name,
                                 b.Description,
@@ -72,8 +72,8 @@ public class BoardRepository (AppDbContext context) : IBoardRepository
             .Where(b => b.ProjectId == projectId && b.UserId == userId && !b.IsDeleted)
             .Select(b => new BoardDto(
                 b.BoardId,
-                 b.ProjectId,
-                 b.Project.Name,
+                b.ProjectId,
+                b.Project.Name,
                 b.TemplateId,
                 b.Name,
                 b.Description,

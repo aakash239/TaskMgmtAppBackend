@@ -36,30 +36,21 @@ public class AuthService(
 
         var normalizedEmail = request.Email.Trim().ToUpperInvariant();
         var user = await _userRepository.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken);
-        if (user == null || !user.IsActive)
+        if (user == null || !user.IsActive || !user.IsEmailVerified || string.IsNullOrWhiteSpace(user.PasswordHash))
         {
             return null;
         }
 
-        var passwordMatches = _passwordService.VerifyPassword(user.PasswordHash, request.Password);
+        var passwordMatches = _passwordService.VerifyPassword(user.PasswordHash, request.Password, out var upgradedHash);
         if (!passwordMatches)
         {
             return null;
         }
 
-        var jwtUser = new JwtClaimsDto(user.UserId, user.Name, user.Email);
-        return await CreateSessionAsync(jwtUser, cancellationToken);
-    }
-
-    public async Task<AuthSessionResultDto> SignUpAsync(SignUpRequestDto request, CancellationToken cancellationToken = default)
-    {
-        var name = request.Name.Trim();
-        var email = request.Email.Trim();
-        var normalizedEmail = email.ToUpperInvariant();
-
-        var passwordHash = _passwordService.HashPassword(request.Password);
-        var newUser = new UserInsertDto(name, email, normalizedEmail, passwordHash);
-        var user = await _userRepository.CreateAsync(newUser, cancellationToken);
+        if (upgradedHash != null)
+        {
+            await _userRepository.UpdatePasswordHashAsync(user.UserId, user.PasswordHash, upgradedHash, cancellationToken);
+        }
 
         var jwtUser = new JwtClaimsDto(user.UserId, user.Name, user.Email);
         return await CreateSessionAsync(jwtUser, cancellationToken);

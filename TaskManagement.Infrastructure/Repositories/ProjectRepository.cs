@@ -160,7 +160,7 @@ private readonly AppDbContext _context = context;
         // Verify that the template exists and belongs to the user.
         var templateExists = await _context.KanbanTemplates.AnyAsync(t => t.TemplateId == templateId && t.UserId == userId, cancellationToken);
         
-        if(templateExists)
+        if(!templateExists)
             throw new NotFoundException("Template not found");
 
         // If assigned already then no db update needed
@@ -173,4 +173,10 @@ private readonly AppDbContext _context = context;
 
         await _context.SaveChangesAsync(cancellationToken);
     }
+
+    public Task<bool> IsAdminAsync(int projectId, int userId, CancellationToken cancellationToken)
+    => _context.ProjectMembers.AnyAsync(m => m.ProjectId == projectId
+                                          && m.UserId == userId
+                                          && m.Role == ProjectRole.Admin,
+                                        cancellationToken);
 }

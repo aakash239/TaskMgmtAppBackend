@@ -18,12 +18,17 @@ public partial class AuthController : ControllerBase, IActionFilter
     private readonly IExternalNonceService _externalNonceService;
     private readonly IWebHostEnvironment _environment;
     private readonly string[] _allowedOrigins;
+    private readonly IEmailVerificationService _emailVerificationService;
+    private readonly IPasswordSetupService _passwordSetupService;
 
-    public AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration,  IExternalNonceService externalNonceService)
+    public AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration)
     {
         _authService = authService;
         _environment = environment;
         _externalNonceService = externalNonceService;
+        _emailVerificationService = emailVerificationService;
+        _passwordSetupService = passwordSetupService;
+        
         var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
         if (allowedOrigins == null)
         {
