@@ -255,10 +255,20 @@ public class AuthService(
 
     var passwordMatches = _passwordService.VerifyPassword(
         user.PasswordHash,
-        request.Password);
+        request.Password,
+        out var upgradedHash);
 
     if (!passwordMatches)
         return new(ExternalLoginStatus.InvalidPassword);
+
+    if (upgradedHash != null)
+    {
+        await _userRepository.UpdatePasswordHashAsync(
+            user.UserId,
+            user.PasswordHash,
+            upgradedHash,
+            cancellationToken);
+    }
 
     // 10. Persist the external account link.
     try

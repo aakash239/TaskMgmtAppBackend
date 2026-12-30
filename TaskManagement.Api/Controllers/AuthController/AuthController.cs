@@ -21,7 +21,13 @@ public partial class AuthController : ControllerBase, IActionFilter
     private readonly IEmailVerificationService _emailVerificationService;
     private readonly IPasswordSetupService _passwordSetupService;
 
-    public AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration)
+    public AuthController(
+        IAuthService authService,
+        IWebHostEnvironment environment,
+        IConfiguration configuration,
+        IExternalNonceService externalNonceService,
+        IEmailVerificationService emailVerificationService,
+        IPasswordSetupService passwordSetupService)
     {
         _authService = authService;
         _environment = environment;
